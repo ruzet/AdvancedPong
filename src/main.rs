@@ -48,7 +48,9 @@ impl Ball {
             }
         }
 
-        if (self.position.1 + self.radius) < 0.0 && (self.position.1 + self.radius) > screen_height() {
+        if (self.position.1 + self.radius) < 0.0 {
+            self.velocity.1 *= -1.0
+        } else if (self.position.1 + self.radius) > screen_height() {
             self.velocity.1 *= -1.0
         }
 
