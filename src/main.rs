@@ -1,5 +1,8 @@
 use macroquad::prelude::*;
 
+const PLAYER_SPEED: f32 = 325.0;
+const PLAYER_HEIGHT: f32 = 150.0;
+
 struct Ball {
     position: (f32, f32),
     velocity: (f32, f32)
@@ -12,8 +15,19 @@ struct Paddle {
 impl Paddle {
     pub fn new() -> Self {
         Self {
-            rectangle: Rect::new(100.0, 100.0, 20.0, 150.0)
+            rectangle: Rect::new(100.0, 100.0, 20.0, PLAYER_HEIGHT)
         }
+    }
+
+    pub fn update(&mut self, dt: f32) {
+        let mut y_move = 0f32;
+        if is_key_down(KeyCode::Up) {
+            y_move -= 1f32;
+        } else if is_key_down(KeyCode::Down) {
+            y_move += 1f32;
+        }
+
+        self.rectangle.y += y_move * dt * PLAYER_SPEED
     }
 
     pub fn draw(&self) {
@@ -33,6 +47,7 @@ async fn main() {
         draw_circle(ball.position.0, ball.position.1, 10.0, WHITE);
         ball.position.0 += ball.velocity.0;
         ball.position.1 += ball.velocity.1;
+        paddle1.update(get_frame_time());
         paddle1.draw();
 
         next_frame().await
