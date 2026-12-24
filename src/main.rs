@@ -6,6 +6,9 @@ const PLAYER_HEIGHT: f32 = 150.0;
 const WINDOW_WIDTH: f32 = 1000.0;
 const WINDOW_HEIGHT: f32 = 500.0;
 
+const STARTING_BALL_SPEED: f32 = 500.0;
+const BALL_SPEED_INCREMENT: f32 = 1.1;
+
 fn window_conf() -> Conf {
     Conf {
         window_title: "Advanced Pong".to_owned(),
@@ -18,6 +21,7 @@ fn window_conf() -> Conf {
 struct Ball {
     position: (f32, f32),
     velocity: (f32, f32),
+    current_speed: f32,
     radius: f32,
 }
 
@@ -25,24 +29,25 @@ impl Ball {
     pub fn new() -> Self {
         Self {
             position: (screen_width() / 2.0, screen_height() / 2.0),
-            velocity: (-250.0, 0.0),
-            radius: 8.0
+            velocity: (-STARTING_BALL_SPEED, 0.0),
+            radius: 8.0,
+            current_speed: STARTING_BALL_SPEED
         }
     }
 
     pub fn update(&mut self, dt: f32, paddle_rectangle: Rect) {
-        self.position.0 += self.velocity.0 * dt;
-        self.position.1 += self.velocity.1 * dt;
-
         if self.position.1 > paddle_rectangle.y && self.position.1 < paddle_rectangle.y + paddle_rectangle.h {
             if self.position.0 - self.radius < paddle_rectangle.x + paddle_rectangle.w || self.position.0 + self.radius < paddle_rectangle.x + paddle_rectangle.w {
-                let offset = (paddle_rectangle.y + paddle_rectangle.h / 2.0) - self.position.1;
-                
-                let x_velocity = (1.0 / offset) * 500.0;
-                let y_velocity = offset * 5.0;
+                self.current_speed *= BALL_SPEED_INCREMENT;
+                let offset = (((paddle_rectangle.y + (paddle_rectangle.h / 2.0)) - self.position.1) / (paddle_rectangle.h / 2.0)).clamp(-1.0, 1.0);
+                let x_velocity = offset.cos() * self.current_speed;
+                let y_velocity = -offset.sin() * self.current_speed;
                 self.velocity = (-x_velocity, y_velocity)
             }
         }
+
+        self.position.0 += self.velocity.0 * dt;
+        self.position.1 += self.velocity.1 * dt;
     }
 
     pub fn draw(&self) {
