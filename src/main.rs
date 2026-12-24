@@ -6,7 +6,7 @@ const PLAYER_HEIGHT: f32 = 150.0;
 const WINDOW_WIDTH: f32 = 1000.0;
 const WINDOW_HEIGHT: f32 = 500.0;
 
-const STARTING_BALL_SPEED: f32 = 500.0;
+const STARTING_BALL_SPEED: f32 = 200.0;
 const BALL_SPEED_INCREMENT: f32 = 1.1;
 
 fn window_conf() -> Conf {
@@ -42,8 +42,12 @@ impl Ball {
                 let offset = (((paddle_rectangle.y + (paddle_rectangle.h / 2.0)) - self.position.1) / (paddle_rectangle.h / 2.0)).clamp(-1.0, 1.0);
                 let x_velocity = offset.cos() * self.current_speed;
                 let y_velocity = -offset.sin() * self.current_speed;
-                self.velocity = (-x_velocity, y_velocity)
+                self.velocity = (x_velocity, y_velocity)
             }
+        }
+
+        if (self.position.1 + self.radius / 2.0) > 0.0 || (self.position.1 + self.radius / 2.0) < screen_height() {
+            self.velocity.1 *= -1.0
         }
 
         self.position.0 += self.velocity.0 * dt;
