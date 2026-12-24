@@ -35,18 +35,20 @@ impl Ball {
         }
     }
 
-    pub fn update(&mut self, dt: f32, paddle_rectangle: Rect) {
+    pub fn update(&mut self, dt: f32, paddle_rectangle: Rect, paddle_direction: f32) {
         if self.position.1 > paddle_rectangle.y && self.position.1 < paddle_rectangle.y + paddle_rectangle.h {
             if self.position.0 - self.radius < paddle_rectangle.x + paddle_rectangle.w || self.position.0 + self.radius < paddle_rectangle.x + paddle_rectangle.w {
-                self.current_speed *= BALL_SPEED_INCREMENT;
-                let offset = (((paddle_rectangle.y + (paddle_rectangle.h / 2.0)) - self.position.1) / (paddle_rectangle.h / 2.0)).clamp(-1.0, 1.0);
-                let x_velocity = offset.cos() * self.current_speed;
-                let y_velocity = -offset.sin() * self.current_speed;
-                self.velocity = (x_velocity, y_velocity)
+                if self.velocity.0.signum() != paddle_direction {
+                    self.current_speed *= BALL_SPEED_INCREMENT;
+                    let offset = (((paddle_rectangle.y + (paddle_rectangle.h / 2.0)) - self.position.1) / (paddle_rectangle.h / 2.0)).clamp(-1.0, 1.0);
+                    let x_velocity = offset.cos() * self.current_speed;
+                    let y_velocity = -offset.sin() * self.current_speed;
+                    self.velocity = (x_velocity, y_velocity)
+                }
             }
         }
 
-        if (self.position.1 + self.radius / 2.0) > 0.0 || (self.position.1 + self.radius / 2.0) < screen_height() {
+        if (self.position.1 + self.radius) < 0.0 && (self.position.1 + self.radius) > screen_height() {
             self.velocity.1 *= -1.0
         }
 
@@ -60,13 +62,15 @@ impl Ball {
 }
 
 struct Paddle {
-    rectangle: Rect
+    rectangle: Rect,
+    direction: f32
 }
 
 impl Paddle {
     pub fn new() -> Self {
         Self {
-            rectangle: Rect::new(100.0, 100.0, 20.0, PLAYER_HEIGHT)
+            rectangle: Rect::new(100.0, 100.0, 20.0, PLAYER_HEIGHT),
+            direction: 1.0
         }
     }
 
@@ -101,7 +105,7 @@ async fn main() {
     loop {
         clear_background(BLACK);
 
-        ball.update(get_frame_time(), paddle1.rectangle);
+        ball.update(get_frame_time(), paddle1.rectangle, paddle1.direction);
         paddle1.update(get_frame_time());
         ball.draw();
         paddle1.draw();
