@@ -28,9 +28,15 @@ impl Ball {
         }
     }
 
-    pub fn update(&mut self, dt: f32) {
+    pub fn update(&mut self, dt: f32, paddle_rectangle: Rect) {
         self.position.0 += self.velocity.0 * dt;
         self.position.1 += self.velocity.1 * dt;
+
+        if self.position.1 > paddle_rectangle.y && self.position.1 < paddle_rectangle.y + paddle_rectangle.h {
+            if self.position.0 < paddle_rectangle.x + paddle_rectangle.w {
+                self.velocity = (-self.velocity.0, self.velocity.1)
+            }
+        }
     }
 
     pub fn draw(&self) {
@@ -80,7 +86,7 @@ async fn main() {
     loop {
         clear_background(BLACK);
 
-        ball.update(get_frame_time());
+        ball.update(get_frame_time(), paddle1.rectangle);
         paddle1.update(get_frame_time());
         ball.draw();
         paddle1.draw();
