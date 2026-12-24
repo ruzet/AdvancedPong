@@ -44,6 +44,9 @@ impl Paddle {
         if self.rectangle.y > WINDOW_HEIGHT - PLAYER_HEIGHT {
             self.rectangle.y = WINDOW_HEIGHT - PLAYER_HEIGHT
         }
+        if self.rectangle.y < 0.0 {
+            self.rectangle.y = 0.0
+        }
     }
 
     pub fn draw(&self) {
