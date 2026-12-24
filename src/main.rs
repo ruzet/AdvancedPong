@@ -3,6 +3,9 @@ use macroquad::prelude::*;
 const PLAYER_SPEED: f32 = 325.0;
 const PLAYER_HEIGHT: f32 = 150.0;
 
+const WINDOW_WIDTH: f32 = 1000.0;
+const WINDOW_HEIGHT: f32 = 500.0;
+
 struct Ball {
     position: (f32, f32),
     velocity: (f32, f32)
@@ -10,6 +13,15 @@ struct Ball {
 
 struct Paddle {
     rectangle: Rect
+}
+
+fn window_conf() -> Conf {
+    Conf {
+        window_title: "Advanced Pong".to_owned(),
+        window_width: WINDOW_WIDTH as i32,
+        window_height: WINDOW_HEIGHT as i32,
+        ..Default::default()
+    }
 }
 
 impl Paddle {
@@ -27,7 +39,11 @@ impl Paddle {
             y_move += 1f32;
         }
 
-        self.rectangle.y += y_move * dt * PLAYER_SPEED
+        self.rectangle.y += y_move * dt * PLAYER_SPEED;
+
+        if self.rectangle.y > WINDOW_HEIGHT - PLAYER_HEIGHT {
+            self.rectangle.y = WINDOW_HEIGHT - PLAYER_HEIGHT
+        }
     }
 
     pub fn draw(&self) {
@@ -35,9 +51,8 @@ impl Paddle {
     }
 }
 
-#[macroquad::main("Advanced Pong")]
+#[macroquad::main(window_conf)]
 async fn main() {
-    request_new_screen_size(1000.0, 500.0);
     let mut ball = Ball{position: (screen_width() / 2.0, screen_height() / 2.0), velocity: (0.0, 0.0)};
     let mut paddle1 = Paddle::new();
 
