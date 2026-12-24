@@ -18,13 +18,15 @@ fn window_conf() -> Conf {
 struct Ball {
     position: (f32, f32),
     velocity: (f32, f32),
+    radius: f32,
 }
 
 impl Ball {
     pub fn new() -> Self {
         Self {
             position: (screen_width() / 2.0, screen_height() / 2.0),
-            velocity: (-50.0, 0.0)
+            velocity: (-250.0, 0.0),
+            radius: 8.0
         }
     }
 
@@ -33,14 +35,18 @@ impl Ball {
         self.position.1 += self.velocity.1 * dt;
 
         if self.position.1 > paddle_rectangle.y && self.position.1 < paddle_rectangle.y + paddle_rectangle.h {
-            if self.position.0 < paddle_rectangle.x + paddle_rectangle.w {
-                self.velocity = (-self.velocity.0, self.velocity.1)
+            if self.position.0 - self.radius < paddle_rectangle.x + paddle_rectangle.w || self.position.0 + self.radius < paddle_rectangle.x + paddle_rectangle.w {
+                let offset = (paddle_rectangle.y + paddle_rectangle.h / 2.0) - self.position.1;
+                
+                let x_velocity = (1.0 / offset) * 500.0;
+                let y_velocity = offset * 5.0;
+                self.velocity = (-x_velocity, y_velocity)
             }
         }
     }
 
     pub fn draw(&self) {
-        draw_circle(self.position.0, self.position.1, 8.0, WHITE);
+        draw_circle(self.position.0, self.position.1, self.radius, WHITE);
     }
 }
 
