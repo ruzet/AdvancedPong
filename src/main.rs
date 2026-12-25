@@ -160,17 +160,20 @@ async fn main() {
                 } else {
                     bot_score += 1.0;
                 }
-
                 spawned_balls.push(Ball::new());
+            } else {
+                ball.draw();
             }
-            
-            ball.draw();
         }
-
+        
+        balls.retain(|ball| ball.position.0 - ball.radius >= 0.0 && ball.position.0 + ball.radius <= screen_width());
         balls.extend(spawned_balls);
 
-        player_paddle.update(get_frame_time(), &ball);
-        bot_paddle.update(get_frame_time(), &ball);
+        if let Some(target_ball) = balls.first() {
+            player_paddle.update(get_frame_time(), &target_ball);
+            bot_paddle.update(get_frame_time(), &target_ball);
+        }
+
         player_paddle.draw();
         bot_paddle.draw();
 
