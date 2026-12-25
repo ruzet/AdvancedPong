@@ -36,14 +36,14 @@ impl Ball {
         }
     }
 
-    pub fn update(&mut self, dt: f32, paddle_rectangle: Rect, paddle_direction: f32) {
+    pub fn update(&mut self, dt: f32, paddle_rectangle: &Rect, paddle_direction: &f32) {
         let mut bounce = false;
-        let front = if paddle_direction == 1.0 {paddle_rectangle.x + paddle_rectangle.w} else {paddle_rectangle.x};
+        let front = if *paddle_direction == 1.0 {paddle_rectangle.x + paddle_rectangle.w} else {paddle_rectangle.x};
 
         if self.position.1 > paddle_rectangle.y && self.position.1 < paddle_rectangle.y + paddle_rectangle.h {
             if self.position.0 - self.radius < paddle_rectangle.x + paddle_rectangle.w || self.position.0 + self.radius < paddle_rectangle.x + paddle_rectangle.w {
-                if self.velocity.0.signum() != paddle_direction {
-                    if paddle_direction == 1.0 {
+                if self.velocity.0.signum() != *paddle_direction {
+                    if *paddle_direction == 1.0 {
                         if self.position.0 - self.radius < front && self.position.0 + self.radius > paddle_rectangle.x {
                             bounce = true;
                             self.position.0 = front + self.radius;
@@ -61,12 +61,12 @@ impl Ball {
         if bounce == true {
             self.current_speed *= BALL_SPEED_INCREMENT;
             let offset = (((paddle_rectangle.y + (paddle_rectangle.h / 2.0)) - self.position.1) / (paddle_rectangle.h / 2.0)).clamp(-1.0, 1.0);
-            let x_velocity = offset.cos() * self.current_speed;
+            let x_velocity = offset.cos() * self.current_speed * paddle_direction;
             let y_velocity = -offset.sin() * self.current_speed;
             self.velocity = (x_velocity, y_velocity)
         }
 
-        if self.position.1 + self.radius < 0.0 {
+        if self.position.1 - self.radius < 0.0 {
             self.position.1 = self.radius;
             self.velocity.1 *= -1.0;
         } else if self.position.1 + self.radius > screen_height() {
@@ -98,7 +98,7 @@ impl Paddle {
         }
     }
 
-    pub fn update(&mut self, dt: f32) {
+    pub fn update(&mut self, dt: f32, ball: &Ball) {
         let mut y_move = 0f32;
         if self.bot == false {
             if is_key_down(KeyCode::Up) {
@@ -106,6 +106,8 @@ impl Paddle {
             } else if is_key_down(KeyCode::Down) {
                 y_move += 1f32;
             }
+        } else {
+            y_move += 1f32 * ball.velocity.1.signum();
         }
 
         self.rectangle.y += y_move * dt * PLAYER_SPEED;
@@ -126,15 +128,19 @@ impl Paddle {
 #[macroquad::main(window_conf)]
 async fn main() {
     let mut ball = Ball::new();
-    let mut paddle1 = Paddle::new();
+    let mut player_paddle = Paddle::new();
+    let mut bot_paddle = Paddle::new();
 
     loop {
         clear_background(BLACK);
 
-        ball.update(get_frame_time(), paddle1.rectangle, paddle1.direction);
-        paddle1.update(get_frame_time());
+        ball.update(get_frame_time(), &player_paddle.rectangle, &player_paddle.direction);
+        ball.update(get_frame_time(), &bot_paddle.rectangle, &bot_paddle.direction);
+
+
+        player_paddle.update(get_frame_time(), &ball);
         ball.draw();
-        paddle1.draw();
+        player_paddle.draw();
 
         next_frame().await
     }
