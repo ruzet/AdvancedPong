@@ -7,7 +7,7 @@ const WINDOW_WIDTH: f32 = 1000.0;
 const WINDOW_HEIGHT: f32 = 350.0;
 
 const STARTING_BALL_SPEED: f32 = 200.0;
-const BALL_SPEED_INCREMENT: f32 = 1.1;
+const BALL_SPEED_INCREMENT: f32 = 1.2;
 
 fn window_conf() -> Conf {
     Conf {
@@ -36,7 +36,7 @@ impl Ball {
         }
     }
 
-    pub fn update(&mut self, dt: f32, paddle_rectangle: &Rect, paddle_direction: &f32) {
+    pub fn collision(&mut self, paddle_rectangle: &Rect, paddle_direction: &f32) {
         let mut bounce = false;
         let front = if *paddle_direction == 1.0 {paddle_rectangle.x + paddle_rectangle.w} else {paddle_rectangle.x};
 
@@ -56,16 +56,18 @@ impl Ball {
                     }
                 }
             }
-        }
 
-        if bounce == true {
-            self.current_speed *= BALL_SPEED_INCREMENT;
-            let offset = (((paddle_rectangle.y + (paddle_rectangle.h / 2.0)) - self.position.1) / (paddle_rectangle.h / 2.0)).clamp(-1.0, 1.0);
-            let x_velocity = offset.cos() * self.current_speed * paddle_direction;
-            let y_velocity = -offset.sin() * self.current_speed;
-            self.velocity = (x_velocity, y_velocity)
+            if bounce == true {
+                self.current_speed *= BALL_SPEED_INCREMENT;
+                let offset = (((paddle_rectangle.y + (paddle_rectangle.h / 2.0)) - self.position.1) / (paddle_rectangle.h / 2.0)).clamp(-1.0, 1.0);
+                let x_velocity = offset.cos() * self.current_speed * *paddle_direction;
+                let y_velocity = -offset.sin() * self.current_speed;
+                self.velocity = (x_velocity, y_velocity)
+            }
         }
+    }
 
+    pub fn update(&mut self, dt: f32) {
         if self.position.1 - self.radius < 0.0 {
             self.position.1 = self.radius;
             self.velocity.1 *= -1.0;
@@ -107,17 +109,13 @@ impl Paddle {
                 y_move += 1f32;
             }
         } else {
-            y_move += 1f32 * ball.velocity.1.signum();
+            y_move += 1f32 * (ball.position.1 - self.rectangle.y).signum();
         }
 
         self.rectangle.y += y_move * dt * PLAYER_SPEED;
 
-        if self.rectangle.y > WINDOW_HEIGHT - PLAYER_HEIGHT {
-            self.rectangle.y = WINDOW_HEIGHT - PLAYER_HEIGHT
-        }
-        if self.rectangle.y < 0.0 {
-            self.rectangle.y = 0.0
-        }
+        if self.rectangle.y > WINDOW_HEIGHT - PLAYER_HEIGHT {self.rectangle.y = WINDOW_HEIGHT - PLAYER_HEIGHT}
+        if self.rectangle.y < 0.0 {self.rectangle.y = 0.0}
     }
 
     pub fn draw(&self) {
@@ -130,17 +128,22 @@ async fn main() {
     let mut ball = Ball::new();
     let mut player_paddle = Paddle::new();
     let mut bot_paddle = Paddle::new();
+    bot_paddle.bot = true;
+    bot_paddle.direction = -1.0;
+    bot_paddle.rectangle.x = 900.0;
 
     loop {
         clear_background(BLACK);
 
-        ball.update(get_frame_time(), &player_paddle.rectangle, &player_paddle.direction);
-        ball.update(get_frame_time(), &bot_paddle.rectangle, &bot_paddle.direction);
-
+        ball.collision(&player_paddle.rectangle, &player_paddle.direction);
+        ball.collision(&bot_paddle.rectangle, &bot_paddle.direction);
+        ball.update(get_frame_time());
 
         player_paddle.update(get_frame_time(), &ball);
+        bot_paddle.update(get_frame_time(), &ball);
         ball.draw();
         player_paddle.draw();
+        bot_paddle.draw();
 
         next_frame().await
     }
