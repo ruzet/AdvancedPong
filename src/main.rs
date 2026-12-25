@@ -4,10 +4,10 @@ const PLAYER_SPEED: f32 = 325.0;
 const PLAYER_HEIGHT: f32 = 150.0;
 
 const WINDOW_WIDTH: f32 = 1000.0;
-const WINDOW_HEIGHT: f32 = 350.0;
+const WINDOW_HEIGHT: f32 = 500.0;
 
 const STARTING_BALL_SPEED: f32 = 200.0;
-const BALL_SPEED_INCREMENT: f32 = 1.2;
+const BALL_SPEED_INCREMENT: f32 = 1.1;
 
 fn window_conf() -> Conf {
     Conf {
