@@ -4,7 +4,7 @@ const PLAYER_SPEED: f32 = 325.0;
 const PLAYER_HEIGHT: f32 = 150.0;
 
 const WINDOW_WIDTH: f32 = 1000.0;
-const WINDOW_HEIGHT: f32 = 500.0;
+const WINDOW_HEIGHT: f32 = 350.0;
 
 const STARTING_BALL_SPEED: f32 = 200.0;
 const BALL_SPEED_INCREMENT: f32 = 1.1;
@@ -14,6 +14,7 @@ fn window_conf() -> Conf {
         window_title: "Advanced Pong".to_owned(),
         window_width: WINDOW_WIDTH as i32,
         window_height: WINDOW_HEIGHT as i32,
+        window_resizable: false,
         ..Default::default()
     }
 }
@@ -36,22 +37,41 @@ impl Ball {
     }
 
     pub fn update(&mut self, dt: f32, paddle_rectangle: Rect, paddle_direction: f32) {
+        let mut bounce = false;
+        let front = if paddle_direction == 1.0 {paddle_rectangle.x + paddle_rectangle.h} else {paddle_rectangle.x};
+
         if self.position.1 > paddle_rectangle.y && self.position.1 < paddle_rectangle.y + paddle_rectangle.h {
             if self.position.0 - self.radius < paddle_rectangle.x + paddle_rectangle.w || self.position.0 + self.radius < paddle_rectangle.x + paddle_rectangle.w {
                 if self.velocity.0.signum() != paddle_direction {
-                    self.current_speed *= BALL_SPEED_INCREMENT;
-                    let offset = (((paddle_rectangle.y + (paddle_rectangle.h / 2.0)) - self.position.1) / (paddle_rectangle.h / 2.0)).clamp(-1.0, 1.0);
-                    let x_velocity = offset.cos() * self.current_speed;
-                    let y_velocity = -offset.sin() * self.current_speed;
-                    self.velocity = (x_velocity, y_velocity)
+                    bounce = true;
                 }
             }
         }
 
-        if (self.position.1 + self.radius) < 0.0 {
-            self.velocity.1 *= -1.0
-        } else if (self.position.1 + self.radius) > screen_height() {
-            self.velocity.1 *= -1.0
+        if paddle_direction == 1.0 {
+            if self.position.0 + self.radius > front {
+                bounce = true
+            }
+        } else {
+            if self.position.0 + self.radius < front {
+                bounce = true
+            }
+        }
+
+        if bounce == true {
+            self.current_speed *= BALL_SPEED_INCREMENT;
+            let offset = (((paddle_rectangle.y + (paddle_rectangle.h / 2.0)) - self.position.1) / (paddle_rectangle.h / 2.0)).clamp(-1.0, 1.0);
+            let x_velocity = offset.cos() * self.current_speed;
+            let y_velocity = -offset.sin() * self.current_speed;
+            self.velocity = (x_velocity, y_velocity)
+        }
+
+        if self.position.1 + self.radius < 0.0 {
+            self.position.1 = self.radius;
+            self.velocity.1 *= -1.0;
+        } else if self.position.1 + self.radius > screen_height() {
+            self.position.1 = screen_height() - self.radius;
+            self.velocity.1 *= -1.0;
         }
 
         self.position.0 += self.velocity.0 * dt;
@@ -59,11 +79,12 @@ impl Ball {
     }
 
     pub fn draw(&self) {
-        draw_circle(self.position.0, self.position.1, self.radius, WHITE);
+        draw_circle(self.position.0, self.position.1, self.radius, BLUE);
     }
 }
 
 struct Paddle {
+    bot: bool,
     rectangle: Rect,
     direction: f32
 }
@@ -71,6 +92,7 @@ struct Paddle {
 impl Paddle {
     pub fn new() -> Self {
         Self {
+            bot: false,
             rectangle: Rect::new(100.0, 100.0, 20.0, PLAYER_HEIGHT),
             direction: 1.0
         }
@@ -78,10 +100,12 @@ impl Paddle {
 
     pub fn update(&mut self, dt: f32) {
         let mut y_move = 0f32;
-        if is_key_down(KeyCode::Up) {
-            y_move -= 1f32;
-        } else if is_key_down(KeyCode::Down) {
-            y_move += 1f32;
+        if self.bot == false {
+            if is_key_down(KeyCode::Up) {
+                y_move -= 1f32;
+            } else if is_key_down(KeyCode::Down) {
+                y_move += 1f32;
+            }
         }
 
         self.rectangle.y += y_move * dt * PLAYER_SPEED;
