@@ -38,23 +38,23 @@ impl Ball {
 
     pub fn update(&mut self, dt: f32, paddle_rectangle: Rect, paddle_direction: f32) {
         let mut bounce = false;
-        let front = if paddle_direction == 1.0 {paddle_rectangle.x + paddle_rectangle.h} else {paddle_rectangle.x};
+        let front = if paddle_direction == 1.0 {paddle_rectangle.x + paddle_rectangle.w} else {paddle_rectangle.x};
 
         if self.position.1 > paddle_rectangle.y && self.position.1 < paddle_rectangle.y + paddle_rectangle.h {
             if self.position.0 - self.radius < paddle_rectangle.x + paddle_rectangle.w || self.position.0 + self.radius < paddle_rectangle.x + paddle_rectangle.w {
                 if self.velocity.0.signum() != paddle_direction {
-                    bounce = true;
+                    if paddle_direction == 1.0 {
+                        if self.position.0 - self.radius < front && self.position.0 + self.radius > paddle_rectangle.x {
+                            bounce = true;
+                            self.position.0 = front + self.radius;
+                        }
+                    } else {
+                        if self.position.0 + self.radius > front && self.position.0 - self.radius < paddle_rectangle.x + paddle_rectangle.w {
+                            bounce = true;
+                            self.position.0 = front - self.radius;
+                        }
+                    }
                 }
-            }
-        }
-
-        if paddle_direction == 1.0 {
-            if self.position.0 + self.radius > front {
-                bounce = true
-            }
-        } else {
-            if self.position.0 + self.radius < front {
-                bounce = true
             }
         }
 
