@@ -67,6 +67,16 @@ impl Ball {
         }
     }
 
+    pub fn score_detection(&mut self) -> f32 {
+        if self.position.0 - self.radius < 0.0 {
+            return -1.0
+        } else if self.position.0 + self.radius > screen_width() {
+            return 1.0
+        }
+
+        0.0
+    }
+
     pub fn update(&mut self, dt: f32) {
         if self.position.1 - self.radius < 0.0 {
             self.position.1 = self.radius;
@@ -125,7 +135,9 @@ impl Paddle {
 
 #[macroquad::main(window_conf)]
 async fn main() {
-    let mut ball = Ball::new();
+    let mut balls: Vec<Ball> = vec![Ball::new()];
+    let mut player_score = 0.0;
+    let mut bot_score = 0.0;
     let mut player_paddle = Paddle::new();
     let mut bot_paddle = Paddle::new();
     bot_paddle.bot = true;
@@ -134,14 +146,31 @@ async fn main() {
 
     loop {
         clear_background(BLACK);
+        let mut spawned_balls: Vec<Ball> = Vec::new();
 
-        ball.collision(&player_paddle.rectangle, &player_paddle.direction);
-        ball.collision(&bot_paddle.rectangle, &bot_paddle.direction);
-        ball.update(get_frame_time());
+        for ball in &mut balls {
+            ball.collision(&player_paddle.rectangle, &player_paddle.direction);
+            ball.collision(&bot_paddle.rectangle, &bot_paddle.direction);
+            ball.update(get_frame_time());
+
+            let score = ball.score_detection();
+            if score != 0.0 {
+                if score == 1.0 {
+                    player_score += 1.0;
+                } else {
+                    bot_score += 1.0;
+                }
+
+                spawned_balls.push(Ball::new());
+            }
+            
+            ball.draw();
+        }
+
+        balls.extend(spawned_balls);
 
         player_paddle.update(get_frame_time(), &ball);
         bot_paddle.update(get_frame_time(), &ball);
-        ball.draw();
         player_paddle.draw();
         bot_paddle.draw();
 
