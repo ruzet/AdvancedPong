@@ -165,7 +165,7 @@ async fn main() {
                 ball.draw();
             }
         }
-        
+
         balls.retain(|ball| ball.position.0 - ball.radius >= 0.0 && ball.position.0 + ball.radius <= screen_width());
         balls.extend(spawned_balls);
 
@@ -173,6 +173,9 @@ async fn main() {
             player_paddle.update(get_frame_time(), &target_ball);
             bot_paddle.update(get_frame_time(), &target_ball);
         }
+
+        draw_text(player_score.to_string(), 350.0, 80.0, 70.0, WHITE);
+        draw_text(bot_score.to_string(), 610.0, 80.0, 70.0, WHITE);
 
         player_paddle.draw();
         bot_paddle.draw();
