@@ -9,9 +9,9 @@ const WINDOW_HEIGHT: f32 = 500.0;
 const STARTING_BALL_SPEED: f32 = 200.0;
 const BALL_SPEED_INCREMENT: f32 = 1.1;
 
-const PERFECT_CHARGE_PIXEL_LENIENCY: f32 = 20.0;
-const GOOD_CHARGE_PIXEL_LENIENCY: f32 = 30.0;
-const MID_CHARGE_PIXEL_LENIENCY: f32 = -60.0;
+const PERFECT_CHARGE_PIXEL_LENIENCY: f32 = 10.0;
+const GOOD_CHARGE_PIXEL_LENIENCY: f32 = 15.0;
+const MID_CHARGE_PIXEL_LENIENCY: f32 = -25.0;
 
 fn window_conf() -> Conf {
     Conf {
@@ -126,7 +126,7 @@ impl Paddle {
         if self.direction == 1.0 {self.rectangle.x + self.rectangle.w} else {self.rectangle.x}
     }
 
-    pub fn update(&mut self, dt: f32, ball: &Ball) {
+    pub fn update(&mut self, dt: f32, ball: &mut Ball) {
         let mut y_move = 0f32;
 
         if self.bot == false {
@@ -144,7 +144,8 @@ impl Paddle {
                 self.charge = 0.0;
 
                 if offset.abs() < PERFECT_CHARGE_PIXEL_LENIENCY {
-                    println!("Perfect Charge!")
+                    println!("Perfect Charge!");
+                    ball.velocity.0 *= 1.3
                 } else if offset.abs() < GOOD_CHARGE_PIXEL_LENIENCY {
                     println!("Good Charge!")
                 } else if offset < MID_CHARGE_PIXEL_LENIENCY {
@@ -208,9 +209,9 @@ async fn main() {
         balls.retain(|ball| ball.position.0 - ball.radius >= 0.0 && ball.position.0 + ball.radius <= screen_width());
         balls.extend(spawned_balls);
 
-        if let Some(target_ball) = balls.first() {
-            player_paddle.update(get_frame_time(), &target_ball);
-            bot_paddle.update(get_frame_time(), &target_ball);
+        if let Some(target_ball) = balls.first_mut() {
+            player_paddle.update(get_frame_time(), target_ball);
+            bot_paddle.update(get_frame_time(), target_ball);
         }
 
         draw_text((player_score as i32).to_string(), 350.0, 80.0, 70.0, WHITE);
