@@ -140,16 +140,14 @@ impl Paddle {
                 self.charge += 1.0;
                 if self.charge > self.max_charge {self.charge = self.max_charge}
             } else if is_key_released(KeyCode::Space) {
-                let offset = ball.position.0 - self.rectangle.x;
+                let offset = (ball.position.0 - self.get_front()) * self.direction;
                 self.charge = 0.0;
-
-                println!("{}", offset);
 
                 if offset.abs() < PERFECT_CHARGE_PIXEL_LENIENCY {
                     println!("Perfect Charge!")
                 } else if offset.abs() < GOOD_CHARGE_PIXEL_LENIENCY {
                     println!("Good Charge!")
-                } else if offset > MID_CHARGE_PIXEL_LENIENCY {
+                } else if offset < MID_CHARGE_PIXEL_LENIENCY {
                     println!("Mid Charge..")
                 } else {
                     println!("Bad Charge...")
@@ -215,8 +213,8 @@ async fn main() {
             bot_paddle.update(get_frame_time(), &target_ball);
         }
 
-        draw_text(player_score.to_string(), 350.0, 80.0, 70.0, WHITE);
-        draw_text(bot_score.to_string(), 610.0, 80.0, 70.0, WHITE);
+        draw_text((player_score as i32).to_string(), 350.0, 80.0, 70.0, WHITE);
+        draw_text((bot_score as i32).to_string(), 610.0, 80.0, 70.0, WHITE);
 
         player_paddle.draw();
         bot_paddle.draw();
