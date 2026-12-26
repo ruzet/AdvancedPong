@@ -40,14 +40,25 @@ impl Ball {
         }
     }
 
+    pub fn bounce(&mut self, paddle: &Paddle, speed_increment: f32, permanent: bool) {
+        let speed = if permanent {
+            self.current_speed *= speed_increment;
+            self.current_speed
+        } else {
+            self.current_speed * speed_increment
+        };
+
+        let offset = (((paddle.rectangle.y + (paddle.rectangle.h / 2.0)) - self.position.1) / (paddle.rectangle.h / 2.0)).clamp(-1.0, 1.0);
+        let x_velocity = offset.cos() * speed * paddle.direction;
+        let y_velocity = -offset.sin() * speed;
+        self.velocity = (x_velocity, y_velocity)
+    }
+
     pub fn collision(&mut self, paddle: &Paddle) {
         let mut bounce = false;
         let front = paddle.get_front();
 
-        if paddle.charge > 0.0 {
-            return
-        }
-
+        if paddle.charge > 0.0 {return}
         if self.position.1 > paddle.rectangle.y && self.position.1 < paddle.rectangle.y + paddle.rectangle.h {
             if self.position.0 - self.radius < paddle.rectangle.x + paddle.rectangle.w || self.position.0 + self.radius < paddle.rectangle.x + paddle.rectangle.w {
                 if self.velocity.0.signum() != paddle.direction {
@@ -65,13 +76,7 @@ impl Ball {
                 }
             }
 
-            if bounce == true {
-                self.current_speed *= BALL_SPEED_INCREMENT;
-                let offset = (((paddle.rectangle.y + (paddle.rectangle.h / 2.0)) - self.position.1) / (paddle.rectangle.h / 2.0)).clamp(-1.0, 1.0);
-                let x_velocity = offset.cos() * self.current_speed * paddle.direction;
-                let y_velocity = -offset.sin() * self.current_speed;
-                self.velocity = (x_velocity, y_velocity)
-            }
+            if bounce == true {self.bounce(paddle, BALL_SPEED_INCREMENT, true);}
         }
     }
 
@@ -144,14 +149,13 @@ impl Paddle {
                 self.charge = 0.0;
 
                 if offset.abs() < PERFECT_CHARGE_PIXEL_LENIENCY {
-                    println!("Perfect Charge!");
-                    ball.velocity.0 *= 1.3
+                    ball.bounce(&self, 1.5, false);
                 } else if offset.abs() < GOOD_CHARGE_PIXEL_LENIENCY {
-                    println!("Good Charge!")
+                    ball.bounce(&self, 1.5, false);
                 } else if offset < MID_CHARGE_PIXEL_LENIENCY {
-                    println!("Mid Charge..")
+                    ball.bounce(&self, 0.95, false);
                 } else {
-                    println!("Bad Charge...")
+                    ball.bounce(&self, 0.7, false);
                 }
             }
         } else {
@@ -214,8 +218,8 @@ async fn main() {
             bot_paddle.update(get_frame_time(), target_ball);
         }
 
-        draw_text((player_score as i32).to_string(), 350.0, 80.0, 70.0, WHITE);
-        draw_text((bot_score as i32).to_string(), 610.0, 80.0, 70.0, WHITE);
+        draw_text(&(player_score as i32).to_string(), 350.0, 80.0, 70.0, WHITE);
+        draw_text(&(bot_score as i32).to_string(), 610.0, 80.0, 70.0, WHITE);
 
         player_paddle.draw();
         bot_paddle.draw();
