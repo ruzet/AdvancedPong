@@ -146,16 +146,20 @@ impl Paddle {
                 if self.charge > self.max_charge {self.charge = self.max_charge}
             } else if is_key_released(KeyCode::Space) {
                 let offset = (ball.position.0 - self.get_front()) * self.direction;
+                let ball_speed = (ball.velocity.0 * ball.velocity.0 + ball.velocity.1 * ball.velocity.1).sqrt();
+                let permanent = ball_speed < 500.0;
                 self.charge = 0.0;
 
+                println!("{}", ball_speed);
+
                 if offset.abs() < PERFECT_CHARGE_PIXEL_LENIENCY {
-                    ball.bounce(&self, 1.5, false);
+                    ball.bounce(&self, if permanent {1.4} else {1.7}, permanent);
                 } else if offset.abs() < GOOD_CHARGE_PIXEL_LENIENCY {
-                    ball.bounce(&self, 1.5, false);
+                    ball.bounce(&self, 1.25, permanent);
                 } else if offset < MID_CHARGE_PIXEL_LENIENCY {
-                    ball.bounce(&self, 0.95, false);
+                    ball.bounce(&self, 0.95, permanent);
                 } else {
-                    ball.bounce(&self, 0.7, false);
+                    ball.bounce(&self, 0.7, permanent);
                 }
             }
         } else {
