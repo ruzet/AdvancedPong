@@ -36,9 +36,13 @@ impl Ball {
         }
     }
 
-    pub fn collision(&mut self, paddle_rectangle: &Rect, paddle_direction: &f32) {
+    pub fn collision(&mut self, paddle_rectangle: &Rect, paddle_direction: &f32, paddle_charge: &f32) {
         let mut bounce = false;
         let front = if *paddle_direction == 1.0 {paddle_rectangle.x + paddle_rectangle.w} else {paddle_rectangle.x};
+
+        if *paddle_charge > 0.0 {
+            return
+        }
 
         if self.position.1 > paddle_rectangle.y && self.position.1 < paddle_rectangle.y + paddle_rectangle.h {
             if self.position.0 - self.radius < paddle_rectangle.x + paddle_rectangle.w || self.position.0 + self.radius < paddle_rectangle.x + paddle_rectangle.w {
@@ -98,6 +102,8 @@ impl Ball {
 struct Paddle {
     bot: bool,
     rectangle: Rect,
+    charge: f32,
+    max_charge: f32,
     direction: f32
 }
 
@@ -106,30 +112,44 @@ impl Paddle {
         Self {
             bot: false,
             rectangle: Rect::new(100.0, 100.0, 20.0, PLAYER_HEIGHT),
+            charge: 0.0,
+            max_charge: 100.0,
             direction: 1.0
         }
     }
 
     pub fn update(&mut self, dt: f32, ball: &Ball) {
         let mut y_move = 0f32;
+
         if self.bot == false {
             if is_key_down(KeyCode::Up) {
                 y_move -= 1f32;
             } else if is_key_down(KeyCode::Down) {
                 y_move += 1f32;
             }
+
+            if is_key_down(KeyCode::Space) {
+                self.charge += 1.0;
+                if self.charge > self.max_charge {self.charge = self.max_charge}
+            } else if is_key_released(KeyCode::Space) {
+                self.charge = 0.0
+            }
         } else {
             y_move += 1f32 * (ball.position.1 - self.rectangle.y).signum();
         }
 
-        self.rectangle.y += y_move * dt * PLAYER_SPEED;
+        self.rectangle.y += y_move * dt * if self.charge > 0.0 {PLAYER_SPEED / 2.0} else {PLAYER_SPEED};
 
         if self.rectangle.y > WINDOW_HEIGHT - PLAYER_HEIGHT {self.rectangle.y = WINDOW_HEIGHT - PLAYER_HEIGHT}
         if self.rectangle.y < 0.0 {self.rectangle.y = 0.0}
     }
 
     pub fn draw(&self) {
-        draw_rectangle(self.rectangle.x, self.rectangle.y, self.rectangle.w, self.rectangle.h, WHITE);
+        draw_rectangle(self.rectangle.x - (self.charge / 2.0), self.rectangle.y, self.rectangle.w, self.rectangle.h, WHITE);
+
+        if self.charge > 0.0 {
+            draw_rectangle(self.rectangle.x, self.rectangle.y, self.rectangle.w, self.rectangle.h, Color::new(1.00, 1.00, 1.00, 0.25));
+        }
     }
 }
 
@@ -149,8 +169,8 @@ async fn main() {
         let mut spawned_balls: Vec<Ball> = Vec::new();
 
         for ball in &mut balls {
-            ball.collision(&player_paddle.rectangle, &player_paddle.direction);
-            ball.collision(&bot_paddle.rectangle, &bot_paddle.direction);
+            ball.collision(&player_paddle.rectangle, &player_paddle.direction, &player_paddle.charge);
+            ball.collision(&bot_paddle.rectangle, &bot_paddle.direction, &bot_paddle.charge);
             ball.update(get_frame_time());
 
             let score = ball.score_detection();
