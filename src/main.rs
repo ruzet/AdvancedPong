@@ -9,6 +9,10 @@ const WINDOW_HEIGHT: f32 = 500.0;
 const STARTING_BALL_SPEED: f32 = 200.0;
 const BALL_SPEED_INCREMENT: f32 = 1.1;
 
+const PERFECT_CHARGE_PIXEL_LENIENCY: f32 = 20.0;
+const GOOD_CHARGE_PIXEL_LENIENCY: f32 = 30.0;
+const MID_CHARGE_PIXEL_LENIENCY: f32 = -60.0;
+
 fn window_conf() -> Conf {
     Conf {
         window_title: "Advanced Pong".to_owned(),
@@ -36,24 +40,24 @@ impl Ball {
         }
     }
 
-    pub fn collision(&mut self, paddle_rectangle: &Rect, paddle_direction: &f32, paddle_charge: &f32) {
+    pub fn collision(&mut self, paddle: &Paddle) {
         let mut bounce = false;
-        let front = if *paddle_direction == 1.0 {paddle_rectangle.x + paddle_rectangle.w} else {paddle_rectangle.x};
+        let front = paddle.get_front();
 
-        if *paddle_charge > 0.0 {
+        if paddle.charge > 0.0 {
             return
         }
 
-        if self.position.1 > paddle_rectangle.y && self.position.1 < paddle_rectangle.y + paddle_rectangle.h {
-            if self.position.0 - self.radius < paddle_rectangle.x + paddle_rectangle.w || self.position.0 + self.radius < paddle_rectangle.x + paddle_rectangle.w {
-                if self.velocity.0.signum() != *paddle_direction {
-                    if *paddle_direction == 1.0 {
-                        if self.position.0 - self.radius < front && self.position.0 + self.radius > paddle_rectangle.x {
+        if self.position.1 > paddle.rectangle.y && self.position.1 < paddle.rectangle.y + paddle.rectangle.h {
+            if self.position.0 - self.radius < paddle.rectangle.x + paddle.rectangle.w || self.position.0 + self.radius < paddle.rectangle.x + paddle.rectangle.w {
+                if self.velocity.0.signum() != paddle.direction {
+                    if paddle.direction == 1.0 {
+                        if self.position.0 - self.radius < front && self.position.0 + self.radius > paddle.rectangle.x {
                             bounce = true;
                             self.position.0 = front + self.radius;
                         }
                     } else {
-                        if self.position.0 + self.radius > front && self.position.0 - self.radius < paddle_rectangle.x + paddle_rectangle.w {
+                        if self.position.0 + self.radius > front && self.position.0 - self.radius < paddle.rectangle.x + paddle.rectangle.w {
                             bounce = true;
                             self.position.0 = front - self.radius;
                         }
@@ -63,8 +67,8 @@ impl Ball {
 
             if bounce == true {
                 self.current_speed *= BALL_SPEED_INCREMENT;
-                let offset = (((paddle_rectangle.y + (paddle_rectangle.h / 2.0)) - self.position.1) / (paddle_rectangle.h / 2.0)).clamp(-1.0, 1.0);
-                let x_velocity = offset.cos() * self.current_speed * *paddle_direction;
+                let offset = (((paddle.rectangle.y + (paddle.rectangle.h / 2.0)) - self.position.1) / (paddle.rectangle.h / 2.0)).clamp(-1.0, 1.0);
+                let x_velocity = offset.cos() * self.current_speed * paddle.direction;
                 let y_velocity = -offset.sin() * self.current_speed;
                 self.velocity = (x_velocity, y_velocity)
             }
@@ -118,6 +122,10 @@ impl Paddle {
         }
     }
 
+    pub fn get_front(&self) -> f32 {
+        if self.direction == 1.0 {self.rectangle.x + self.rectangle.w} else {self.rectangle.x}
+    }
+
     pub fn update(&mut self, dt: f32, ball: &Ball) {
         let mut y_move = 0f32;
 
@@ -132,13 +140,26 @@ impl Paddle {
                 self.charge += 1.0;
                 if self.charge > self.max_charge {self.charge = self.max_charge}
             } else if is_key_released(KeyCode::Space) {
-                self.charge = 0.0
+                let offset = ball.position.0 - self.rectangle.x;
+                self.charge = 0.0;
+
+                println!("{}", offset);
+
+                if offset.abs() < PERFECT_CHARGE_PIXEL_LENIENCY {
+                    println!("Perfect Charge!")
+                } else if offset.abs() < GOOD_CHARGE_PIXEL_LENIENCY {
+                    println!("Good Charge!")
+                } else if offset > MID_CHARGE_PIXEL_LENIENCY {
+                    println!("Mid Charge..")
+                } else {
+                    println!("Bad Charge...")
+                }
             }
         } else {
             y_move += 1f32 * (ball.position.1 - self.rectangle.y).signum();
         }
 
-        self.rectangle.y += y_move * dt * if self.charge > 0.0 {PLAYER_SPEED / 2.0} else {PLAYER_SPEED};
+        self.rectangle.y += y_move * dt * if self.charge > 0.0 {PLAYER_SPEED / 3.0} else {PLAYER_SPEED};
 
         if self.rectangle.y > WINDOW_HEIGHT - PLAYER_HEIGHT {self.rectangle.y = WINDOW_HEIGHT - PLAYER_HEIGHT}
         if self.rectangle.y < 0.0 {self.rectangle.y = 0.0}
@@ -148,7 +169,7 @@ impl Paddle {
         draw_rectangle(self.rectangle.x - (self.charge / 2.0), self.rectangle.y, self.rectangle.w, self.rectangle.h, WHITE);
 
         if self.charge > 0.0 {
-            draw_rectangle(self.rectangle.x, self.rectangle.y, self.rectangle.w, self.rectangle.h, Color::new(1.00, 1.00, 1.00, 0.25));
+            draw_rectangle(self.rectangle.x, self.rectangle.y, self.rectangle.w, self.rectangle.h, Color::new(1.00, 1.00, 1.00, 0.10));
         }
     }
 }
@@ -169,8 +190,8 @@ async fn main() {
         let mut spawned_balls: Vec<Ball> = Vec::new();
 
         for ball in &mut balls {
-            ball.collision(&player_paddle.rectangle, &player_paddle.direction, &player_paddle.charge);
-            ball.collision(&bot_paddle.rectangle, &bot_paddle.direction, &bot_paddle.charge);
+            ball.collision(&player_paddle);
+            ball.collision(&bot_paddle);
             ball.update(get_frame_time());
 
             let score = ball.score_detection();
