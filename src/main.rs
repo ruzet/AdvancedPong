@@ -251,7 +251,11 @@ async fn main() {
         } else if game_state == "EndScreen" {
             let win_text = if player_score >= 7.0 {"Player 1".to_string()} else {"Player 2".to_string()} + " won!";
             draw_centered_text(&win_text, screen_width() / 2.0, 100.0, 100.0, WHITE);
+            draw_centered_text(&("Player 1 score: ".to_string() + &player_score.to_string()), screen_width() / 2.0, 150.0, 50.0, WHITE);
+            draw_centered_text(&("Player 2 score: ".to_string() + &bot_score.to_string()), screen_width() / 2.0, 200.0, 50.0, WHITE);
             draw_centered_option("Menu", screen_width() / 2.0, 400.0, 80.0, true);
+
+            if is_key_pressed(KeyCode::Enter) {game_state = "Menu"}
         } else if game_state == "Playing" {
             if hitstop > 0.0 {
                 hitstop -= get_frame_time();
