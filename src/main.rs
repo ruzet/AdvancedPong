@@ -131,6 +131,12 @@ impl Paddle {
         if self.direction == 1.0 {self.rectangle.x + self.rectangle.w} else {self.rectangle.x}
     }
 
+    fn get_multiplier(&self, multiplier: f32) -> f32 {
+        let charge_ratio = self.charge / self.max_charge;
+        let charge_multiplier = 1.0 + multiplier * charge_ratio;
+        charge_multiplier
+    }
+
     pub fn update(&mut self, dt: f32, ball: &mut Ball) {
         let mut y_move = 0f32;
 
@@ -150,16 +156,14 @@ impl Paddle {
                 let permanent = ball_speed < 500.0;
                 self.charge = 0.0;
 
-                println!("{}", ball_speed);
-
                 if offset.abs() < PERFECT_CHARGE_PIXEL_LENIENCY {
-                    ball.bounce(&self, if permanent {1.4} else {1.7}, permanent);
+                    ball.bounce(&self, if permanent {self.get_multiplier(0.4)} else {self.get_multiplier(0.7)}, permanent);
                 } else if offset.abs() < GOOD_CHARGE_PIXEL_LENIENCY {
-                    ball.bounce(&self, 1.25, permanent);
+                    ball.bounce(&self, self.get_multiplier(0.3), permanent);
                 } else if offset < MID_CHARGE_PIXEL_LENIENCY {
-                    ball.bounce(&self, 0.95, permanent);
+                    ball.bounce(&self, self.get_multiplier(-0.05), permanent);
                 } else {
-                    ball.bounce(&self, 0.7, permanent);
+                    ball.bounce(&self, self.get_multiplier(-0.3), permanent);
                 }
             }
         } else {
