@@ -157,12 +157,10 @@ impl Paddle {
 
                 if offset.abs() < PERFECT_CHARGE_PIXEL_LENIENCY {
                     ball.bounce(&self, if permanent {self.get_multiplier(0.4)} else {self.get_multiplier(0.7)}, permanent);
-                    if ball_speed > 300.0 {*hitstop = 0.85};
-                    audio::play_sound_once(&parry_sound);
+                    if ball_speed > 300.0 {*hitstop = 0.85; audio::play_sound_once(&parry_sound);};
                 } else if offset.abs() < GOOD_CHARGE_PIXEL_LENIENCY {
                     ball.bounce(&self, self.get_multiplier(0.3), permanent);
-                    if ball_speed > 300.0 {*hitstop = 0.5};
-                    audio::play_sound_once(&parry_sound);
+                    if ball_speed > 300.0 {*hitstop = 0.5; audio::play_sound_once(&parry_sound);};
                 } else if offset < MID_CHARGE_PIXEL_LENIENCY {
                     ball.bounce(&self, self.get_multiplier(-0.05), false);
                 } else {
@@ -182,10 +180,7 @@ impl Paddle {
 
     pub fn draw(&self) {
         draw_rectangle(self.rectangle.x - (self.charge / 2.0), self.rectangle.y, self.rectangle.w, self.rectangle.h, WHITE);
-
-        if self.charge > 0.0 {
-            draw_rectangle(self.rectangle.x, self.rectangle.y, self.rectangle.w, self.rectangle.h, Color::new(1.00, 1.00, 1.00, 0.10));
-        }
+        if self.charge > 0.0 {draw_rectangle(self.rectangle.x, self.rectangle.y, self.rectangle.w, self.rectangle.h, Color::new(1.00, 1.00, 1.00, 0.10))}
     }
 }
 
@@ -196,7 +191,7 @@ async fn main() {
     let mut bot_score = 0.0;
     let mut player_paddle = Paddle::new();
     let mut bot_paddle = Paddle::new();
-    let parry_sound = audio::load_sound("assets/parry-ultrakill.mp3").await.unwrap();
+    let parry_sound = audio::load_sound("assets/parry-ultrakill.wav").await.unwrap();
     let mut hitstop = 0.0;
     bot_paddle.bot = true;
     bot_paddle.direction = -1.0;
