@@ -28,6 +28,7 @@ struct Ball {
     velocity: (f32, f32),
     current_speed: f32,
     radius: f32,
+    serve_delay: f32
 }
 
 impl Ball {
@@ -36,7 +37,8 @@ impl Ball {
             position: (screen_width() / 2.0, screen_height() / 2.0),
             velocity: (-STARTING_BALL_SPEED, 0.0),
             radius: 8.0,
-            current_speed: STARTING_BALL_SPEED
+            current_speed: STARTING_BALL_SPEED,
+            serve_delay: 3.0
         }
     }
 
@@ -91,6 +93,7 @@ impl Ball {
     }
 
     pub fn update(&mut self, dt: f32) {
+        if self.serve_delay > 0.0 {self.serve_delay -= dt; return}
         if self.position.1 - self.radius < 0.0 {
             self.position.1 = self.radius;
             self.velocity.1 *= -1.0;
@@ -127,10 +130,7 @@ impl Paddle {
         }
     }
 
-    pub fn get_front(&self) -> f32 {
-        if self.direction == 1.0 {self.rectangle.x + self.rectangle.w} else {self.rectangle.x}
-    }
-
+    pub fn get_front(&self) -> f32 {if self.direction == 1.0 {self.rectangle.x + self.rectangle.w} else {self.rectangle.x}}
     fn get_multiplier(&self, multiplier: f32) -> f32 {
         let charge_ratio = self.charge / self.max_charge;
         let charge_multiplier = 1.0 + multiplier * charge_ratio;
@@ -139,7 +139,7 @@ impl Paddle {
 
     pub fn update(&mut self, dt: f32, ball: &mut Ball, hitstop: &mut f32, parry_sound: &Sound) {
         let mut y_move = 0f32;
-
+        
         if self.bot == false {
             if is_key_down(KeyCode::Up) {
                 y_move -= 1f32;
@@ -210,13 +210,7 @@ async fn main() {
         let pad_y = 8.0;
 
         if selected {
-            draw_rectangle(
-                center_x - dims.width * 0.5 - pad_x,
-                y - dims.height - pad_y,
-                dims.width + pad_x * 2.0,
-                dims.height + pad_y * 2.0,
-                WHITE,
-            );
+            draw_rectangle(center_x - dims.width * 0.5 - pad_x, y - dims.height - pad_y, dims.width + pad_x * 2.0, dims.height + pad_y * 2.0, WHITE);
             draw_centered_text(text, center_x, y, font_size, BLACK);
         } else {
             draw_centered_text(text, center_x, y, font_size, WHITE);
@@ -277,6 +271,7 @@ async fn main() {
                         bot_score += 1.0;
                     }
                     spawned_balls.push(Ball::new());
+                    spawned_balls.first_mut().unwrap().velocity.0 *= -score;
                     } else {
                         ball.draw();
                     }
@@ -296,9 +291,7 @@ async fn main() {
             player_paddle.draw();
             bot_paddle.draw();
 
-            if player_score >= 7.0 || bot_score >= 7.0 {
-                game_state = "EndScreen"
-            }
+            if player_score >= 7.0 || bot_score >= 7.0 {game_state = "EndScreen"}
         }
 
         next_frame().await
