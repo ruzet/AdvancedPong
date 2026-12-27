@@ -1,4 +1,4 @@
-use macroquad::prelude::*;
+use macroquad::{audio::{self, Sound}, prelude::*};
 
 const PLAYER_SPEED: f32 = 325.0;
 const PLAYER_HEIGHT: f32 = 150.0;
@@ -137,7 +137,7 @@ impl Paddle {
         charge_multiplier
     }
 
-    pub fn update(&mut self, dt: f32, ball: &mut Ball, hitstop: &mut f32) {
+    pub fn update(&mut self, dt: f32, ball: &mut Ball, hitstop: &mut f32, parry_sound: &Sound) {
         let mut y_move = 0f32;
 
         if self.bot == false {
@@ -154,26 +154,28 @@ impl Paddle {
                 let offset = (ball.position.0 - self.get_front()) * self.direction;
                 let ball_speed = (ball.velocity.0 * ball.velocity.0 + ball.velocity.1 * ball.velocity.1).sqrt();
                 let permanent = ball_speed < 500.0;
-                self.charge = 0.0;
 
                 if offset.abs() < PERFECT_CHARGE_PIXEL_LENIENCY {
                     ball.bounce(&self, if permanent {self.get_multiplier(0.4)} else {self.get_multiplier(0.7)}, permanent);
                     if ball_speed > 300.0 {*hitstop = 0.85};
+                    audio::play_sound_once(&parry_sound);
                 } else if offset.abs() < GOOD_CHARGE_PIXEL_LENIENCY {
                     ball.bounce(&self, self.get_multiplier(0.3), permanent);
                     if ball_speed > 300.0 {*hitstop = 0.5};
+                    audio::play_sound_once(&parry_sound);
                 } else if offset < MID_CHARGE_PIXEL_LENIENCY {
-                    ball.bounce(&self, self.get_multiplier(-0.05), permanent);
+                    ball.bounce(&self, self.get_multiplier(-0.05), false);
                 } else {
-                    ball.bounce(&self, self.get_multiplier(-0.3), permanent);
+                    ball.bounce(&self, self.get_multiplier(-0.3), false);
                 }
+
+                self.charge = 0.0;
             }
         } else {
             y_move += 1f32 * (ball.position.1 - self.rectangle.y).signum();
         }
 
         self.rectangle.y += y_move * dt * if self.charge > 0.0 {PLAYER_SPEED / 3.0} else {PLAYER_SPEED};
-
         if self.rectangle.y > WINDOW_HEIGHT - PLAYER_HEIGHT {self.rectangle.y = WINDOW_HEIGHT - PLAYER_HEIGHT}
         if self.rectangle.y < 0.0 {self.rectangle.y = 0.0}
     }
@@ -194,6 +196,7 @@ async fn main() {
     let mut bot_score = 0.0;
     let mut player_paddle = Paddle::new();
     let mut bot_paddle = Paddle::new();
+    let parry_sound = audio::load_sound("assets/parry-ultrakill.mp3").await.unwrap();
     let mut hitstop = 0.0;
     bot_paddle.bot = true;
     bot_paddle.direction = -1.0;
@@ -229,8 +232,8 @@ async fn main() {
         balls.extend(spawned_balls);
 
         if hitstop <= 0.0 {if let Some(target_ball) = balls.first_mut() {
-            player_paddle.update(get_frame_time(), target_ball, &mut hitstop);
-            bot_paddle.update(get_frame_time(), target_ball, &mut hitstop);
+            player_paddle.update(get_frame_time(), target_ball, &mut hitstop, &parry_sound);
+            bot_paddle.update(get_frame_time(), target_ball, &mut hitstop, &parry_sound);
         }}
 
         draw_text(&(player_score as i32).to_string(), 350.0, 80.0, 70.0, WHITE);
