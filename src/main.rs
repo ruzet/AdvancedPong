@@ -192,9 +192,9 @@ async fn main() {
     let mut player_paddle = Paddle::new();
     let mut bot_paddle = Paddle::new();
     let mut hitstop = 0.0;
-    let mut game_state = "EndScreen";
+    let mut game_state = "Paused";
     let mut menu_option = 1;
-    let mut pause_option = 1;
+    let mut pause_option = 2;
     let parry_sound = audio::load_sound("assets/parry-ultrakill.wav").await.unwrap();
     bot_paddle.bot = true;
     bot_paddle.direction = -1.0;
@@ -222,10 +222,9 @@ async fn main() {
         clear_background(BLACK);
 
         if game_state == "Menu" {
-            let center_x = screen_width() * 0.5;
-
-            draw_centered_text("Advanced Pong", center_x, 100.0, 100.0, WHITE);
-            draw_centered_text("Pong with more mechanics! - First to 7", center_x, 150.0, 35.0, WHITE);
+            menu_option = 1;
+            draw_centered_text("Advanced Pong", screen_width() / 2.0, 100.0, 100.0, WHITE);
+            draw_centered_text("Pong with more mechanics! - First to 7", screen_width() / 2.0, 150.0, 35.0, WHITE);
 
             if is_key_pressed(KeyCode::Down) {
                 if menu_option > 0 {menu_option -= 1}
@@ -233,8 +232,8 @@ async fn main() {
                 if menu_option < 1 {menu_option += 1}
             }
 
-            draw_centered_option("Play", center_x, 350.0, 70.0, menu_option == 1);
-            draw_centered_option("Quit", center_x, 425.0, 70.0, menu_option == 0);
+            draw_centered_option("Play", screen_width() / 2.0, 350.0, 70.0, menu_option == 1);
+            draw_centered_option("Quit", screen_width() / 2.0, 425.0, 70.0, menu_option == 0);
 
             if is_key_pressed(KeyCode::Enter) {
                 if menu_option == 1 {
@@ -252,18 +251,24 @@ async fn main() {
 
             if is_key_pressed(KeyCode::Enter) {game_state = "Menu"}
         } else if game_state == "Paused" {
+            pause_option = 2;
             draw_centered_text("Paused", screen_width() / 2.0, 100.0, 100.0, WHITE);
+            draw_centered_option("Resume", screen_width() / 2.0, 250.0, 70.0, pause_option == 2);
+            draw_centered_option("Menu", screen_width() / 2.0, 325.0, 70.0, pause_option == 1);
+            draw_centered_option("Quit", screen_width() / 2.0, 400.0, 70.0, pause_option == 0);
 
             if is_key_pressed(KeyCode::Down) {
-                if menu_option > 0 {menu_option -= 1}
+                if pause_option > 0 {pause_option -= 1}
             } else if is_key_pressed(KeyCode::Up) {
-                if menu_option < 2 {menu_option += 1}
+                if pause_option < 2 {pause_option += 1}
             }
 
             if is_key_pressed(KeyCode::Enter) {
-                if menu_option == 1 {
+                if pause_option == 2 {
                     game_state = "Playing"
-                } else if menu_option == 0 {
+                } else if pause_option == 1 {
+                    game_state = "Menu"
+                } else if pause_option == 0 {
                     std::process::exit(0)
                 }
             }
