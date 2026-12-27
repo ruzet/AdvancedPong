@@ -192,7 +192,7 @@ async fn main() {
     let mut player_paddle = Paddle::new();
     let mut bot_paddle = Paddle::new();
     let mut hitstop = 0.0;
-    let game_state = "Menu";
+    let mut game_state = "Menu";
     let mut menu_option = 1;
     let parry_sound = audio::load_sound("assets/parry-ultrakill.wav").await.unwrap();
     bot_paddle.bot = true;
@@ -204,32 +204,50 @@ async fn main() {
         draw_text(text, center_x - dims.width * 0.5, y, font_size, color);
     }
 
+    fn draw_centered_option(text: &str, center_x: f32, y: f32, font_size: f32, selected: bool) {
+        let dims = measure_text(text, None, font_size as u16, 1.0);
+        let pad_x = 16.0;
+        let pad_y = 8.0;
+
+        if selected {
+            draw_rectangle(
+                center_x - dims.width * 0.5 - pad_x,
+                y - dims.height - pad_y,
+                dims.width + pad_x * 2.0,
+                dims.height + pad_y * 2.0,
+                WHITE,
+            );
+            draw_centered_text(text, center_x, y, font_size, BLACK);
+        } else {
+            draw_centered_text(text, center_x, y, font_size, WHITE);
+        }
+    }
+
     loop {
         clear_background(BLACK);
 
-
         if game_state == "Menu" {
-            draw_text("Advanced Pong", screen_width() / 2.0 - 275.0, 100.0, 100.0, WHITE);
-            draw_text("Pong with more mechanics! - First to 7", screen_width() / 2.0 - 275.0, 150.0, 35.0, WHITE);
+            let center_x = screen_width() * 0.5;
+
+            draw_centered_text("Advanced Pong", center_x, 100.0, 100.0, WHITE);
+            draw_centered_text("Pong with more mechanics! - First to 7", center_x, 150.0, 35.0, WHITE);
 
             if is_key_pressed(KeyCode::Down) {
-                if menu_option > 0 {
-                    menu_option -= 1
-                }
+                if menu_option > 0 { menu_option -= 1 }
             } else if is_key_pressed(KeyCode::Up) {
-                if menu_option < 2 {
-                    menu_option += 1
+                if menu_option < 2 { menu_option += 1 }
+            }
+
+            draw_centered_option("Play", center_x, 350.0, 70.0, menu_option == 1);
+            draw_centered_option("Quit", center_x, 425.0, 70.0, menu_option == 0);
+
+            if is_key_pressed(KeyCode::Enter) {
+                if menu_option == 1 {
+                    game_state = "Playing"
+                } else if menu_option == 0 {
+                    std::process::exit(0)
                 }
             }
-
-            if menu_option == 1 {
-                draw_rectangle(screen_width() / 2.0 - 150.0, 350.0, 100.0, 50.0, WHITE);
-                draw_text("Play", screen_width() / 2.0 - 150.0, 350.0, 70.0, BLACK);
-            } else {
-                draw_text("Play", screen_width() / 2.0 - 150.0, 350.0, 70.0, WHITE);
-            }
-
-            draw_text("Quit", screen_width() / 2.0 - 150.0, 425.0, 70.0, WHITE);
         } else if game_state == "Playing" {
             if hitstop > 0.0 {
                 hitstop -= get_frame_time();
