@@ -192,7 +192,7 @@ async fn main() {
     let mut player_paddle = Paddle::new();
     let mut bot_paddle = Paddle::new();
     let mut hitstop = 0.0;
-    let mut game_state = "Paused";
+    let mut game_state = "Menu";
     let mut menu_option = 1;
     let mut pause_option = 2;
     let parry_sound = audio::load_sound("assets/parry-ultrakill.wav").await.unwrap();
@@ -222,7 +222,6 @@ async fn main() {
         clear_background(BLACK);
 
         if game_state == "Menu" {
-            menu_option = 1;
             draw_centered_text("Advanced Pong", screen_width() / 2.0, 100.0, 100.0, WHITE);
             draw_centered_text("Pong with more mechanics! - First to 7", screen_width() / 2.0, 150.0, 35.0, WHITE);
 
@@ -249,9 +248,8 @@ async fn main() {
             draw_centered_text(&("Player 2 score: ".to_string() + &bot_score.to_string()), screen_width() / 2.0, 200.0, 50.0, WHITE);
             draw_centered_option("Menu", screen_width() / 2.0, 400.0, 80.0, true);
 
-            if is_key_pressed(KeyCode::Enter) {game_state = "Menu"}
+            if is_key_pressed(KeyCode::Enter) {game_state = "Menu"; menu_option = 1;}
         } else if game_state == "Paused" {
-            pause_option = 2;
             draw_centered_text("Paused", screen_width() / 2.0, 100.0, 100.0, WHITE);
             draw_centered_option("Resume", screen_width() / 2.0, 250.0, 70.0, pause_option == 2);
             draw_centered_option("Menu", screen_width() / 2.0, 325.0, 70.0, pause_option == 1);
@@ -267,7 +265,8 @@ async fn main() {
                 if pause_option == 2 {
                     game_state = "Playing"
                 } else if pause_option == 1 {
-                    game_state = "Menu"
+                    game_state = "Menu";
+                    menu_option = 1;
                 } else if pause_option == 0 {
                     std::process::exit(0)
                 }
@@ -277,6 +276,8 @@ async fn main() {
                 hitstop -= get_frame_time();
                 draw_rectangle(0.0, 0.0, screen_width(), screen_height(), Color::new(1.00, 1.00, 1.00, 0.25));
             }
+
+            if is_key_pressed(KeyCode::Escape) {game_state = "Paused"; pause_option = 2}
 
             let mut spawned_balls: Vec<Ball> = Vec::new();
 
