@@ -192,7 +192,7 @@ async fn main() {
     let mut player_paddle = Paddle::new();
     let mut bot_paddle = Paddle::new();
     let mut hitstop = 0.0;
-    let mut game_state = "Menu";
+    let mut game_state = "EndScreen";
     let mut menu_option = 1;
     let parry_sound = audio::load_sound("assets/parry-ultrakill.wav").await.unwrap();
     bot_paddle.bot = true;
@@ -235,7 +235,7 @@ async fn main() {
             if is_key_pressed(KeyCode::Down) {
                 if menu_option > 0 { menu_option -= 1 }
             } else if is_key_pressed(KeyCode::Up) {
-                if menu_option < 2 { menu_option += 1 }
+                if menu_option < 1 { menu_option += 1 }
             }
 
             draw_centered_option("Play", center_x, 350.0, 70.0, menu_option == 1);
@@ -248,6 +248,10 @@ async fn main() {
                     std::process::exit(0)
                 }
             }
+        } else if game_state == "EndScreen" {
+            let win_text = if player_score >= 7.0 {"Player 1".to_string()} else {"Player 2".to_string()} + " won!";
+            draw_centered_text(&win_text, screen_width() / 2.0, 100.0, 100.0, WHITE);
+            draw_centered_option("Menu", screen_width() / 2.0, 400.0, 80.0, true);
         } else if game_state == "Playing" {
             if hitstop > 0.0 {
                 hitstop -= get_frame_time();
@@ -287,6 +291,10 @@ async fn main() {
 
             player_paddle.draw();
             bot_paddle.draw();
+
+            if player_score >= 7.0 || bot_score >= 7.0 {
+                game_state = "EndScreen"
+            }
         }
 
         next_frame().await
