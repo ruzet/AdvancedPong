@@ -191,51 +191,85 @@ async fn main() {
     let mut bot_score = 0.0;
     let mut player_paddle = Paddle::new();
     let mut bot_paddle = Paddle::new();
-    let parry_sound = audio::load_sound("assets/parry-ultrakill.wav").await.unwrap();
     let mut hitstop = 0.0;
+    let game_state = "Menu";
+    let mut menu_option = 1;
+    let parry_sound = audio::load_sound("assets/parry-ultrakill.wav").await.unwrap();
     bot_paddle.bot = true;
     bot_paddle.direction = -1.0;
     bot_paddle.rectangle.x = 900.0;
 
+    fn draw_centered_text(text: &str, center_x: f32, y: f32, font_size: f32, color: Color) {
+        let dims = measure_text(text, None, font_size as u16, 1.0);
+        draw_text(text, center_x - dims.width * 0.5, y, font_size, color);
+    }
+
     loop {
         clear_background(BLACK);
-        if hitstop > 0.0 {
-            hitstop -= get_frame_time();
-            draw_rectangle(0.0, 0.0, screen_width(), screen_height(), Color::new(1.00, 1.00, 1.00, 0.25));
-        }
-        let mut spawned_balls: Vec<Ball> = Vec::new();
 
-        for ball in &mut balls {
-            ball.collision(&player_paddle);
-            ball.collision(&bot_paddle);
-            if hitstop <= 0.0 {ball.update(get_frame_time())};
 
-            let score = ball.score_detection();
-            if score != 0.0 {
-                if score == 1.0 {
-                    player_score += 1.0;
-                } else {
-                    bot_score += 1.0;
+        if game_state == "Menu" {
+            draw_text("Advanced Pong", screen_width() / 2.0 - 275.0, 100.0, 100.0, WHITE);
+            draw_text("Pong with more mechanics! - First to 7", screen_width() / 2.0 - 275.0, 150.0, 35.0, WHITE);
+
+            if is_key_pressed(KeyCode::Down) {
+                if menu_option > 0 {
+                    menu_option -= 1
                 }
-                spawned_balls.push(Ball::new());
-            } else {
-                ball.draw();
+            } else if is_key_pressed(KeyCode::Up) {
+                if menu_option < 2 {
+                    menu_option += 1
+                }
             }
+
+            if menu_option == 1 {
+                draw_rectangle(screen_width() / 2.0 - 150.0, 350.0, 100.0, 50.0, WHITE);
+                draw_text("Play", screen_width() / 2.0 - 150.0, 350.0, 70.0, BLACK);
+            } else {
+                draw_text("Play", screen_width() / 2.0 - 150.0, 350.0, 70.0, WHITE);
+            }
+
+            draw_text("Quit", screen_width() / 2.0 - 150.0, 425.0, 70.0, WHITE);
+        } else if game_state == "Playing" {
+            if hitstop > 0.0 {
+                hitstop -= get_frame_time();
+                draw_rectangle(0.0, 0.0, screen_width(), screen_height(), Color::new(1.00, 1.00, 1.00, 0.25));
+            }
+
+            let mut spawned_balls: Vec<Ball> = Vec::new();
+
+            for ball in &mut balls {
+                ball.collision(&player_paddle);
+                ball.collision(&bot_paddle);
+                if hitstop <= 0.0 {ball.update(get_frame_time())};
+
+                let score = ball.score_detection();
+                if score != 0.0 {
+                    if score == 1.0 {
+                        player_score += 1.0;
+                    } else {
+                        bot_score += 1.0;
+                    }
+                    spawned_balls.push(Ball::new());
+                    } else {
+                        ball.draw();
+                    }
+                }
+
+            balls.retain(|ball| ball.position.0 - ball.radius >= 0.0 && ball.position.0 + ball.radius <= screen_width());
+            balls.extend(spawned_balls);
+
+            if hitstop <= 0.0 {if let Some(target_ball) = balls.first_mut() {
+                player_paddle.update(get_frame_time(), target_ball, &mut hitstop, &parry_sound);
+                bot_paddle.update(get_frame_time(), target_ball, &mut hitstop, &parry_sound);
+            }}
+
+            draw_text(&(player_score as i32).to_string(), 350.0, 80.0, 70.0, WHITE);
+            draw_text(&(bot_score as i32).to_string(), 610.0, 80.0, 70.0, WHITE);
+
+            player_paddle.draw();
+            bot_paddle.draw();
         }
-
-        balls.retain(|ball| ball.position.0 - ball.radius >= 0.0 && ball.position.0 + ball.radius <= screen_width());
-        balls.extend(spawned_balls);
-
-        if hitstop <= 0.0 {if let Some(target_ball) = balls.first_mut() {
-            player_paddle.update(get_frame_time(), target_ball, &mut hitstop, &parry_sound);
-            bot_paddle.update(get_frame_time(), target_ball, &mut hitstop, &parry_sound);
-        }}
-
-        draw_text(&(player_score as i32).to_string(), 350.0, 80.0, 70.0, WHITE);
-        draw_text(&(bot_score as i32).to_string(), 610.0, 80.0, 70.0, WHITE);
-
-        player_paddle.draw();
-        bot_paddle.draw();
 
         next_frame().await
     }
