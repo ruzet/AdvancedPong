@@ -155,16 +155,20 @@ impl Paddle {
                 let ball_speed = (ball.velocity.0 * ball.velocity.0 + ball.velocity.1 * ball.velocity.1).sqrt();
                 let permanent = ball_speed < 500.0;
 
-                if offset.abs() < PERFECT_CHARGE_PIXEL_LENIENCY {
-                    ball.bounce(&self, if permanent {self.get_multiplier(0.4)} else {self.get_multiplier(0.7)}, permanent);
-                    if ball_speed > 300.0 {*hitstop = 0.85; audio::play_sound_once(&parry_sound);};
-                } else if offset.abs() < GOOD_CHARGE_PIXEL_LENIENCY {
-                    ball.bounce(&self, self.get_multiplier(0.3), permanent);
-                    if ball_speed > 300.0 {*hitstop = 0.5; audio::play_sound_once(&parry_sound);};
-                } else if offset < MID_CHARGE_PIXEL_LENIENCY {
-                    ball.bounce(&self, self.get_multiplier(-0.05), false);
-                } else {
-                    ball.bounce(&self, self.get_multiplier(-0.3), false);
+                if ball.position.0 <= GOOD_CHARGE_PIXEL_LENIENCY && ball.position.0 >= 40.0 {
+                    if ball.position.0 < self.rectangle.y || ball.position.0 > self.rectangle.y + self.rectangle.h {
+                        if offset.abs() < PERFECT_CHARGE_PIXEL_LENIENCY {
+                            ball.bounce(&self, if permanent {self.get_multiplier(0.4)} else {self.get_multiplier(0.7)}, permanent);
+                            if ball_speed > 300.0 {*hitstop = 0.85; audio::play_sound_once(&parry_sound);};
+                        } else if offset.abs() < GOOD_CHARGE_PIXEL_LENIENCY {
+                            ball.bounce(&self, self.get_multiplier(0.3), permanent);
+                            if ball_speed > 300.0 {*hitstop = 0.5; audio::play_sound_once(&parry_sound);};
+                        } else if offset < MID_CHARGE_PIXEL_LENIENCY {
+                            ball.bounce(&self, self.get_multiplier(-0.05), false);
+                        } else {
+                            ball.bounce(&self, self.get_multiplier(-0.3), false);
+                        }
+                    }
                 }
 
                 self.charge = 0.0;
