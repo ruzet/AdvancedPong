@@ -199,7 +199,7 @@ async fn main() {
     let mut game_state = "Menu";
     let mut menu_option = 1;
     let mut pause_option = 2;
-    let parry_sound = audio::load_sound("assets/parry-ultrakill.wav").await.unwrap();
+    let parry_sound = audio::load_sound_from_bytes(include_bytes!("../assets/parry-ultrakill.wav")) .await.unwrap();
     bot_paddle.bot = true;
     bot_paddle.direction = -1.0;
     bot_paddle.rectangle.x = 900.0;
