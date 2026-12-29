@@ -148,7 +148,7 @@ impl Paddle {
             }
 
             if is_key_down(KeyCode::Space) {
-                self.charge += 1.0;
+                self.charge += 2.0;
                 if self.charge > self.max_charge {self.charge = self.max_charge}
             } else if is_key_released(KeyCode::Space) {
                 let offset = (ball.position.0 - self.get_front()) * self.direction;
