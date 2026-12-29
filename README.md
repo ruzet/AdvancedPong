@@ -4,6 +4,7 @@ A version of Pong with parrying! <br>
 <img src="assets/Pong.png" width="500">
 
 ## How to Play
+**Currently, this is only available for MacOS *ARM* machines**
 First to get to 7 points wins, no "win by 2" <br>
 Up/Down Arrow - Moves the Paddle up/down <br>
 Space (Hold) - Charge Paddle <br>
